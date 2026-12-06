@@ -10,5 +10,5 @@ Gram Power talks PallyPower's "PLPWR" addon messages (SELF, ASELF, ASSIGN, PASSI
 ## Every build / release
 1. Bump `## Version:` in `GramPower/GramPower.toc`, `ns.version` in `GramPower/Core.lua`, the `Version` line in `README.md`. Add a `CHANGELOG.md` entry.
 2. Rebuild the zip from the repo root: `rm -f GramPower.zip && zip -qr GramPower.zip GramPower -x '*.ttf' '*.otf' '*Expressway*'` and check `unzip -l` has no font files.
-3. Commit as `Jon <jonathan.wehman@gmail.com>`, push to main, check the live zip.
+3. Commit as `Jon <jonathan.wehman@gmail.com>`, push to main, check the live zip, then upload the zip as a new file on CurseForge (project 1856445, created Dec 2026, Class > Paladin; no upload workflow yet).
 4. Remind Jonathan: replace the folder in `_forever_\Interface\AddOns`, then /reload.
