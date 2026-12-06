@@ -43,11 +43,11 @@ local function MakeRow(parent, name, secure)
     return b
 end
 
-local function LayoutRow(b, twoIcons)
+local function LayoutRow(b, twoIcons, extra)
     local d = db()
     local h = d.height
     local isz = h - 6
-    b:SetSize(d.width, h)
+    b:SetSize(d.width + (extra or 0), h)
     b.icon1:SetSize(isz, isz)
     b.icon1:ClearAllPoints(); b.icon1:SetPoint("LEFT", 3, 0)
     b.icon2:SetSize(isz, isz)
@@ -112,7 +112,7 @@ local function ShowFlyout(row)
         f.member = m
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", 0, -(i - 1) * (d.height + d.spacing))
-        LayoutRow(f, false)
+        LayoutRow(f, false, 30)
         local b = ns.MyBlessingFor(m)
         local info = ns.BLESSINGS[b]
         f:SetAttribute("type1", info and "spell" or nil)
@@ -121,7 +121,7 @@ local function ShowFlyout(row)
         f:Show()
     end
     for i = n + 1, MAXFLY do fbtns[i]:Hide() end
-    flyout:SetSize(d.width, n * (d.height + d.spacing))
+    flyout:SetSize(d.width + 30, n * (d.height + d.spacing))
     flyout.owner = row
     flyout:Show()
     ns.UpdateBar()
@@ -143,8 +143,12 @@ local function UpdateFlyoutText()
             f.time:SetText(info and (left and ns.FormatTime(left) or "need") or "")
             f.time:SetTextColor(c[1], c[2], c[3])
             f.count:SetText("")
+            -- names in class colors, greyed out when you can't reach them
             local ok = ns.Castable(m, info and info.name)
-            f.label:SetTextColor(ok and ns.TEXT[1] or 0.5, ok and ns.TEXT[2] or 0.5, ok and ns.TEXT[3] or 0.5)
+            local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[ns.CLASSES[m.classID]]
+            if not ok then f.label:SetTextColor(0.5, 0.5, 0.5)
+            elseif cc then f.label:SetTextColor(cc.r, cc.g, cc.b)
+            else f.label:SetTextColor(ns.TEXT[1], ns.TEXT[2], ns.TEXT[3]) end
         end
     end
 end
