@@ -220,9 +220,9 @@ local function Build()
     local opts = Btn(f, "Settings", 100, function() f:Hide(); if ns.OpenOptions then ns.OpenOptions() end end)
     opts:SetPoint("LEFT", f.clear, "RIGHT", 8, 0)
     local hint = ns.Label(f, 11, MUTED, "Click: next blessing   ·   Shift-click: back   ·   Right-click: clear")
-    hint:SetPoint("BOTTOMRIGHT", -18, 24)
+    hint:SetPoint("BOTTOMLEFT", 20, 54)
     f.empty = ns.Label(f, 12, MUTED, "")
-    f.empty:SetPoint("BOTTOMLEFT", 20, 54)
+    f.empty:SetPoint("BOTTOMLEFT", 20, 74)
 
     f:Hide()
     win = f
@@ -276,7 +276,7 @@ function ns.RefreshAssign()
             row:Hide()
         end
     end
-    win:SetHeight(100 + math.min(MAXROWS, math.max(1, #list)) * ROW_H + 84)
+    win:SetHeight(100 + math.min(MAXROWS, math.max(1, #list)) * ROW_H + 104)
     win.clear.text:SetText(ns.ImLeader() and "Clear All" or "Clear Mine")
     if #list == 1 and IsInGroup() then
         win.empty:SetText("No other paladins in your group.")
