@@ -1,6 +1,6 @@
 -- Gram Power: settings, fonts and the shared flat style (same look as Gram Frames / Trinkets).
 local ADDON, ns = ...
-ns.version = "1.1.0"
+ns.version = "1.2.0"
 
 ns.FLAT = "Interface\\Buttons\\WHITE8X8"
 ns.ACCENT = { 1, 0.31, 0.64 }        -- ff4fa3
@@ -27,6 +27,8 @@ ns.defaults = {
     growth = "DOWN",                   -- DOWN or UP
     flyout = "RIGHT",                  -- which side the player list opens on
     opacity = 75,                      -- row background opacity, percent
+    skin = "Gram",
+    texture = "Flat",
     bgColor = { 0.16, 0.16, 0.17 },
     border = 1,
     borderColor = { 0, 0, 0, 1 },
@@ -89,6 +91,49 @@ function ns.Reset()
     Fill(ns.db, ns.defaults)
     ns.db.point = point
     if ns.Refresh then ns.Refresh() end
+end
+
+-------------------------------------------------------------------------------
+-- skins: one click sets the look; every part can still be changed after
+-------------------------------------------------------------------------------
+ns.SKINS = {
+    { "Gram",  "Gram (dark grey)", { bgColor = { 0.16, 0.16, 0.17 }, opacity = 75, border = 1, borderColor = { 0, 0, 0, 1 } } },
+    { "Clear", "Clear (icons only)", { bgColor = { 0, 0, 0 }, opacity = 0, border = 0, borderColor = { 0, 0, 0, 1 } } },
+    { "Glass", "Glass (see-through)", { bgColor = { 0, 0, 0 }, opacity = 40, border = 1, borderColor = { 0, 0, 0, 1 } } },
+    { "Solid", "Solid (near black)", { bgColor = { 0.06, 0.06, 0.07 }, opacity = 95, border = 1, borderColor = { 0, 0, 0, 1 } } },
+    { "Pink",  "Gram Pink edge", { bgColor = { 0.12, 0.12, 0.13 }, opacity = 80, border = 1, borderColor = { 1, 0.31, 0.64, 1 } } },
+}
+function ns.SkinChoices()
+    local t = {}
+    for _, s in ipairs(ns.SKINS) do t[#t + 1] = { s[1], s[2] } end
+    return t
+end
+function ns.ApplySkin(name)
+    for _, s in ipairs(ns.SKINS) do
+        if s[1] == name then
+            for k, v in pairs(s[3]) do ns.db[k] = Copy(v) end
+        end
+    end
+    ns.Set("skin", name)
+end
+
+-- background textures: flat, plus every bar texture your UI shares (LibSharedMedia)
+function ns.TextureChoices()
+    local t = { { "Flat", "Flat" } }
+    local lsm = LibStub and LibStub("LibSharedMedia-3.0", true)
+    if lsm then
+        local names = {}
+        for _, n in ipairs(lsm:List("statusbar")) do if n ~= "Flat" then names[#names + 1] = n end end
+        table.sort(names)
+        for _, n in ipairs(names) do t[#t + 1] = { n, n } end
+    end
+    return t
+end
+function ns.Texture()
+    local key = ns.db and ns.db.texture or "Flat"
+    if key == "Flat" then return ns.FLAT end
+    local lsm = LibStub and LibStub("LibSharedMedia-3.0", true)
+    return lsm and lsm:Fetch("statusbar", key, true) or ns.FLAT
 end
 
 -------------------------------------------------------------------------------

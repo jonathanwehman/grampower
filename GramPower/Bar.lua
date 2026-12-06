@@ -18,6 +18,7 @@ local function db() return ns.db end
 local function StyleRow(b)
     local d = db()
     local c = d.bgColor
+    b.fill:SetTexture(ns.Texture())
     b.fill:SetVertexColor(c[1], c[2], c[3], (d.opacity or 75) / 100)
     local bc = d.borderColor
     b:SetBorder(d.border, bc[1], bc[2], bc[3], bc[4] or 1)
@@ -131,6 +132,8 @@ local function ShowFlyout(row)
     if #list == 0 then return end
     flyout:ClearAllPoints()
     if d.flyout == "LEFT" then flyout:SetPoint("TOPRIGHT", row, "TOPLEFT", -d.spacing, 0)
+    elseif d.flyout == "DOWN" then flyout:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -d.spacing)
+    elseif d.flyout == "UP" then flyout:SetPoint("BOTTOMLEFT", row, "TOPLEFT", 0, d.spacing)
     else flyout:SetPoint("TOPLEFT", row, "TOPRIGHT", d.spacing, 0) end
     local n = 0
     for i, m in ipairs(list) do
@@ -274,14 +277,18 @@ local function Layout()
     if d.hideCombat then RegisterStateDriver(bar, "visibility", "[combat] hide; show")
     else bar:Show() end
 
-    local step = d.height + d.spacing
-    local dir = d.growth == "UP" and 1 or -1
-    local y = 0
+    -- rows stack up/down, or sit side by side (left/right)
+    local side = d.growth == "RIGHT" or d.growth == "LEFT"
+    local step = side and (d.width + d.spacing) or (d.height + d.spacing)
+    local count = 0
     local function Place(f)
         f:ClearAllPoints()
-        if dir < 0 then f:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, y)
-        else f:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, -y) end
-        y = y + dir * step
+        local o = count * step
+        if d.growth == "UP" then f:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, o)
+        elseif d.growth == "RIGHT" then f:SetPoint("TOPLEFT", bar, "TOPLEFT", o, 0)
+        elseif d.growth == "LEFT" then f:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -o, 0)
+        else f:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, -o) end
+        count = count + 1
         f:Show()
     end
 
@@ -322,8 +329,8 @@ local function Layout()
         hint:Hide()
     end
 
-    local rowsShown = math.abs(y) / step
-    bar:SetSize(d.width, math.max(1, rowsShown * step - d.spacing))
+    local span = math.max(1, count * step - d.spacing)
+    if side then bar:SetSize(span, d.height) else bar:SetSize(d.width, span) end
 end
 
 -- point each class row at the player who needs it most (out of combat only)

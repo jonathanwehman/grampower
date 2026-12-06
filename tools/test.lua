@@ -105,6 +105,15 @@ SlashCmdList.GRAMPOWER("")
 check(_G.GramPowerPanel and _G.GramPowerPanel:IsShown(), "/gp opens settings")
 ns.Set("growth", "UP"); ns.Set("opacity", 40); ns.Set("locked", true)
 SlashCmdList.GRAMPOWER("who")
+ns.ApplySkin("Clear")
+check(ns.db.opacity == 0 and ns.db.border == 0 and ns.db.skin == "Clear", "Clear skin: icons only")
+ns.ApplySkin("Gram")
+check(ns.db.opacity == 75 and ns.db.border == 1, "Gram skin back to dark grey")
+check(#ns.TextureChoices() >= 1 and ns.Texture() == ns.FLAT, "texture list works without shared media")
+ns.Set("growth", "RIGHT")
+local p1 = { _G.GramPowerClass1:GetPoint() }
+check(_G.GramPowerBar:GetWidth() > _G.GramPowerBar:GetHeight(), "side by side: bar is wide")
+ns.Set("growth", "DOWN")
 
 -- leader CLEAR from PallyPower
 GROUP.party2.leader = true; GROUP.player.leader = false

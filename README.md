@@ -1,6 +1,6 @@
 # Gram Power
 
-**Version 1.1.0** · WoW Forever (Interface 16001)
+**Version 1.2.0** · WoW Forever (Interface 16001)
 
 A paladin blessings bar in the Gram look (dark grey, thin black borders, Expressway, pink accent), the same family as Gram Frames, Gram Combat and Gram Trinkets.
 

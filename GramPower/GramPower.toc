@@ -2,7 +2,7 @@
 ## Title: |cffff4fa3Gram|r Power
 ## Notes: Paladin blessings bar that syncs with PallyPower. Minimal, Gram look. /gp
 ## Author: Jon (Grahamaton)
-## Version: 1.1.0
+## Version: 1.2.0
 ## IconTexture: Interface\AddOns\GramPower\Media\icon
 ## Category: Combat
 ## X-Category: Combat

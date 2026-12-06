@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- Skins, like PallyPower: Gram, Clear (icons only), Glass, Solid, Gram Pink edge. Pick one, then change any part.
+- Background texture: Flat or any bar texture your UI shares (EllesmereUI, ElvUI, SharedMedia).
+- Rows can sit side by side (Rows Grow: Right or Left); player list can open below or above.
+- Long dropdown lists scroll with the mouse wheel.
+
 ## 1.1.0
 - New compact bar: class icon and blessing icon side by side, each in a thin black frame, time right next to them. Red number in the corner of the class icon = how many still need it. Says "need" when nobody has it.
 - Bar starts locked (no pink overlay); /gp unlock to move it.

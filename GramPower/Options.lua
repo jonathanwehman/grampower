@@ -141,24 +141,33 @@ local function Slider(parent, min, max, step, get, set, width)
     return Watch(f)
 end
 
+-- choices: { {value, label}, ... } or a function that returns that (for lists that change, like textures)
 local function Dropdown(parent, choices, get, set, width)
+    local function List() return type(choices) == "function" and choices() or choices end
     local f = CreateFrame("Button", nil, parent)
     f:SetSize(width or 160, 26)
     ns.Fill(f, BOX_BG, 1)
     ns.Border(f, BOX_EDGE, 1)
     f.text = ns.Label(f, 12, TEXT, "")
     f.text:SetPoint("LEFT", 10, 0)
+    f.text:SetPoint("RIGHT", -24, 0)
+    f.text:SetJustifyH("LEFT")
+    f.text:SetWordWrap(false)
     local chev = Chevron(f)
     chev:SetPoint("RIGHT", -10, 0)
     function f:Refresh()
         local cur = get()
-        for _, c in ipairs(choices) do if c[1] == cur then self.text:SetText(c[2]) end end
+        self.text:SetText(tostring(cur or ""))
+        for _, c in ipairs(List()) do if c[1] == cur then self.text:SetText(c[2]) end end
     end
     f:SetScript("OnEnter", function(self) self:SetBorderColor(0.45, 0.45, 0.48, 1) end)
     f:SetScript("OnLeave", function(self) self:SetBorderColor(BOX_EDGE[1], BOX_EDGE[2], BOX_EDGE[3], 1) end)
     f:SetScript("OnClick", function(self)
         if openPopup and openPopup.owner == self then CloseOpen(); return end
         CloseOpen()
+        local items = List()
+        local MAXV = 12
+        local shown = math.min(#items, MAXV)
         local list = CreateFrame("Frame", nil, self)
         list:SetFrameStrata("FULLSCREEN_DIALOG")
         list.owner = self
@@ -166,17 +175,36 @@ local function Dropdown(parent, choices, get, set, width)
         ns.Border(list, BOX_EDGE, 1)
         list:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
         list:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -2)
-        list:SetHeight(#choices * 24 + 4)
-        for i, c in ipairs(choices) do
+        list:SetHeight(shown * 24 + 4)
+        local btns, offset = {}, 0
+        for i = 1, shown do
             local b = CreateFrame("Button", nil, list)
             b:SetPoint("TOPLEFT", 2, -2 - (i - 1) * 24)
             b:SetPoint("TOPRIGHT", -2, -2 - (i - 1) * 24)
             b:SetHeight(24)
             local hl = ns.Tex(b, "HIGHLIGHT", ACCENT, 0.25); hl:SetAllPoints()
-            local l = ns.Label(b, 12, c[1] == get() and ACCENT or TEXT, c[2])
-            l:SetPoint("LEFT", 8, 0)
-            b:SetScript("OnClick", function() set(c[1]); CloseOpen(); self:Refresh() end)
+            b.l = ns.Label(b, 12, TEXT, "")
+            b.l:SetPoint("LEFT", 8, 0)
+            b:SetScript("OnClick", function(bb) set(bb.value); CloseOpen(); self:Refresh() end)
+            btns[i] = b
         end
+        local function Fill()
+            for i, b in ipairs(btns) do
+                local c = items[i + offset]
+                b.value = c[1]
+                b.l:SetText(c[2])
+                local col = c[1] == get() and ACCENT or TEXT
+                b.l:SetTextColor(col[1], col[2], col[3])
+            end
+        end
+        -- long lists scroll with the mouse wheel
+        list:EnableMouseWheel(true)
+        list:SetScript("OnMouseWheel", function(_, d)
+            offset = math.max(0, math.min(#items - shown, offset - d))
+            Fill()
+        end)
+        for i, c in ipairs(items) do if c[1] == get() then offset = math.max(0, math.min(#items - shown, i - 1)) end end
+        Fill()
         openPopup = list
         list:Show()
     end)
@@ -361,17 +389,19 @@ local function Build()
     Cell(1, 2, "Row Height", nil, { Num("height", 18, 40, 1, 130) })
     Cell(2, 1, "Row Spacing", nil, { Num("spacing", 0, 10, 1, 130) })
     Cell(2, 2, "Scale", nil, { Num("scale", 0.5, 2, 0.05, 130) })
-    Cell(3, 1, "Rows Grow", nil, { Pick("growth", { { "DOWN", "Down" }, { "UP", "Up" } }, 160) })
-    Cell(3, 2, "Player List Opens", nil, { Pick("flyout", { { "RIGHT", "Right" }, { "LEFT", "Left" } }, 130) })
+    Cell(3, 1, "Rows Grow", nil, { Pick("growth", { { "DOWN", "Down" }, { "UP", "Up" }, { "RIGHT", "Right (side by side)" }, { "LEFT", "Left (side by side)" } }, 160) })
+    Cell(3, 2, "Player List Opens", nil, { Pick("flyout", { { "RIGHT", "Right" }, { "LEFT", "Left" }, { "DOWN", "Below" }, { "UP", "Above" } }, 130) })
     EndSection(bg, 3)
 
-    -- LOOK --------------------------------------------------------------------
-    bg = Section("Look")
-    Cell(1, 1, "Background", "(opacity)", { Swatch(content, "bgColor", "Background color"), Num("opacity", 0, 100, 1, 100) })
-    Cell(1, 2, "Border Size", nil, { Swatch(content, "borderColor", "Border color"), Num("border", 0, 4, 1, 100) })
-    Cell(2, 1, "Font", nil, { Pick("font", { { "Expressway", "Expressway" }, { "ArialNarrow", "Arial Narrow" }, { "Friz", "Friz Quadrata" } }, 160) })
-    Cell(2, 2, "Font Size", nil, { Num("fontSize", 8, 20, 1, 130) })
-    EndSection(bg, 2)
+    -- SKIN ------------------------------------------------------------------
+    bg = Section("Skin")
+    Cell(1, 1, "Skin", nil, { Dropdown(content, ns.SkinChoices, function() return ns.Get("skin") end, function(v) ns.ApplySkin(v) end, 160) })
+    Cell(1, 2, "Texture", nil, { Dropdown(content, ns.TextureChoices, function() return ns.Get("texture") end, function(v) ns.Set("texture", v) end, 160) })
+    Cell(2, 1, "Background", "(opacity)", { Swatch(content, "bgColor", "Background color"), Num("opacity", 0, 100, 1, 100) })
+    Cell(2, 2, "Border Size", nil, { Swatch(content, "borderColor", "Border color"), Num("border", 0, 4, 1, 100) })
+    Cell(3, 1, "Font", nil, { Pick("font", { { "Expressway", "Expressway" }, { "ArialNarrow", "Arial Narrow" }, { "Friz", "Friz Quadrata" } }, 160) })
+    Cell(3, 2, "Font Size", nil, { Num("fontSize", 8, 20, 1, 130) })
+    EndSection(bg, 3)
 
     -- BEHAVIOR ----------------------------------------------------------------
     bg = Section("Behavior")
