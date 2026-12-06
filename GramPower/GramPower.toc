@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: |cffff4fa3Gram|r Power
+## Notes: Paladin blessings bar that syncs with PallyPower. Minimal, Gram look. /gp
+## Author: Jon (Grahamaton)
+## Version: 1.0.0
+## IconTexture: Interface\AddOns\GramPower\Media\icon
+## Category: Combat
+## X-Category: Combat
+## SavedVariables: GramPowerDB
+## SavedVariablesPerCharacter: GramPowerCharDB
+## OptionalDeps: EllesmereUI, ElvUI, SharedMedia, LibSharedMedia-3.0
+
+Core.lua
+Data.lua
+Tracker.lua
+Comm.lua
+Bar.lua
+Assign.lua
+Options.lua

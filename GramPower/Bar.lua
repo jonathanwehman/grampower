@@ -1,0 +1,368 @@
+-- Gram Power: the buff bar.
+-- One slim row per class you bless: class icon, blessing icon, time left, how many need it.
+-- Left-click a row: bless the player who needs it most.   Hover: list of players, click one to bless them.
+-- Right-click anything: open the assignment window.
+local _, ns = ...
+
+local bar, auraBtn, flyout
+local rows = {}          -- [i] = class row button
+local fbtns = {}         -- flyout player buttons
+local hint
+local MAXFLY = 15
+
+local function db() return ns.db end
+
+-------------------------------------------------------------------------------
+-- building blocks
+-------------------------------------------------------------------------------
+local function StyleRow(b)
+    local d = db()
+    local c = d.bgColor
+    b.fill:SetVertexColor(c[1], c[2], c[3], (d.opacity or 75) / 100)
+    local bc = d.borderColor
+    b:SetBorder(d.border, bc[1], bc[2], bc[3], bc[4] or 1)
+    for _, fs in ipairs(b.texts or {}) do
+        local _, size = fs:GetFont()
+        fs:SetFont(ns.Font(), fs.size or d.fontSize, "OUTLINE")
+        fs:SetShadowOffset(0, 0)
+    end
+end
+
+local function MakeRow(parent, name, secure)
+    local b = CreateFrame("Button", name, parent, secure and "SecureActionButtonTemplate" or nil)
+    b:RegisterForClicks("AnyUp", "AnyDown")
+    ns.Fill(b, ns.BG, 0.75)
+    ns.Border(b, { 0, 0, 0 }, 1)
+    local hl = ns.Tex(b, "HIGHLIGHT", { 1, 1, 1 }, 0.06); hl:SetAllPoints()
+    b.icon1 = ns.Icon(b, 18)
+    b.icon2 = ns.Icon(b, 18)
+    b.time = ns.Label(b, 12, ns.TEXT, "")
+    b.count = ns.Label(b, 12, ns.BAD, "")
+    b.label = ns.Label(b, 12, ns.TEXT, "")
+    b.texts = { b.time, b.count, b.label }
+    return b
+end
+
+local function LayoutRow(b, twoIcons)
+    local d = db()
+    local h = d.height
+    local isz = h - 6
+    b:SetSize(d.width, h)
+    b.icon1:SetSize(isz, isz)
+    b.icon1:ClearAllPoints(); b.icon1:SetPoint("LEFT", 3, 0)
+    b.icon2:SetSize(isz, isz)
+    b.icon2:ClearAllPoints(); b.icon2:SetPoint("LEFT", b.icon1, "RIGHT", 2, 0)
+    b.icon2:SetShown(twoIcons)
+    b.count:ClearAllPoints(); b.count:SetPoint("RIGHT", -5, 0)
+    b.time:ClearAllPoints(); b.time:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
+    b.label:ClearAllPoints(); b.label:SetPoint("LEFT", twoIcons and b.icon2 or b.icon1, "RIGHT", 5, 0)
+    b.label:SetPoint("RIGHT", b.time, "LEFT", -4, 0)
+    b.label:SetJustifyH("LEFT")
+    b.label:SetWordWrap(false)
+    StyleRow(b)
+end
+
+local function OpenAssign(_, button, down)
+    if down then return end   -- clicks arrive as both down and up; act once
+    if button == "RightButton" and ns.ToggleAssign then ns.ToggleAssign() end
+end
+
+-------------------------------------------------------------------------------
+-- who to bless next in a class
+-------------------------------------------------------------------------------
+local function Pick(cid, b)
+    local spell = ns.BLESSINGS[b] and ns.BLESSINGS[b].name
+    local best, bestLeft, fallback
+    local missing, minLeft = 0, nil
+    for _, m in ipairs(ns.byClass[cid] or {}) do
+        if ns.MyBlessingFor(m) == b then
+            local left = ns.Remaining(m, b)
+            if not left then missing = missing + 1
+            elseif not minLeft or left < minLeft then minLeft = left end
+            local score = left or -1
+            fallback = fallback or m
+            if ns.Castable(m, spell) and (not best or score < bestLeft) then best, bestLeft = m, score end
+        end
+    end
+    return best or fallback, missing, minLeft
+end
+
+-------------------------------------------------------------------------------
+-- player list (flyout)
+-------------------------------------------------------------------------------
+local function HideFlyout()
+    if not flyout or InCombatLockdown() then return end
+    flyout:Hide()
+    flyout.owner = nil
+end
+
+local function ShowFlyout(row)
+    if InCombatLockdown() or not row.cid then return end
+    local d = db()
+    local list = ns.byClass[row.cid] or {}
+    if #list == 0 then return end
+    flyout:ClearAllPoints()
+    if d.flyout == "LEFT" then flyout:SetPoint("TOPRIGHT", row, "TOPLEFT", -d.spacing, 0)
+    else flyout:SetPoint("TOPLEFT", row, "TOPRIGHT", d.spacing, 0) end
+    local n = 0
+    for i, m in ipairs(list) do
+        if i > MAXFLY then break end
+        n = i
+        local f = fbtns[i]
+        f.member = m
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", 0, -(i - 1) * (d.height + d.spacing))
+        LayoutRow(f, false)
+        local b = ns.MyBlessingFor(m)
+        local info = ns.BLESSINGS[b]
+        f:SetAttribute("type1", info and "spell" or nil)
+        f:SetAttribute("spell1", info and info.name or nil)
+        f:SetAttribute("unit1", m.unit)
+        f:Show()
+    end
+    for i = n + 1, MAXFLY do fbtns[i]:Hide() end
+    flyout:SetSize(d.width, n * (d.height + d.spacing))
+    flyout.owner = row
+    flyout:Show()
+    ns.UpdateBar()
+end
+
+local function UpdateFlyoutText()
+    if not flyout or not flyout:IsShown() then return end
+    for i = 1, MAXFLY do
+        local f = fbtns[i]
+        if f:IsShown() and f.member then
+            local m = f.member
+            local b = ns.MyBlessingFor(m)
+            local info = ns.BLESSINGS[b]
+            f.icon1:SetTexture(info and info.icon or ns.CLASS_ICON[m.classID])
+            local short = m.name:match("^(%S+)") or m.name
+            f.label:SetText(short)
+            local left = info and ns.Remaining(m, b)
+            local c = ns.TimeColor(left)
+            f.time:SetText(info and (left and ns.FormatTime(left) or "need") or "")
+            f.time:SetTextColor(c[1], c[2], c[3])
+            f.count:SetText("")
+            local ok = ns.Castable(m, info and info.name)
+            f.label:SetTextColor(ok and ns.TEXT[1] or 0.5, ok and ns.TEXT[2] or 0.5, ok and ns.TEXT[3] or 0.5)
+        end
+    end
+end
+
+-------------------------------------------------------------------------------
+-- build
+-------------------------------------------------------------------------------
+function ns.BuildBar()
+    bar = CreateFrame("Frame", "GramPowerBar", UIParent, "SecureHandlerStateTemplate")
+    bar:SetSize(10, 10)
+    bar:SetMovable(true)
+    bar:SetClampedToScreen(true)
+    bar:EnableMouse(false)
+    bar:RegisterForDrag("LeftButton")
+    bar:SetScript("OnDragStart", function(self) if not db().locked then self:StartMoving() end end)
+    bar:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local p, _, rp, x, y = self:GetPoint()
+        db().point = { p, rp, x, y }
+    end)
+    -- pink outline + name while unlocked
+    bar.mover = CreateFrame("Frame", nil, bar)
+    bar.mover:SetAllPoints()
+    bar.mover:SetFrameLevel(bar:GetFrameLevel() + 20)
+    ns.Fill(bar.mover, ns.ACCENT, 0.12)
+    ns.Border(bar.mover, ns.ACCENT, 1)
+    bar.mover:EnableMouse(true)
+    bar.mover:RegisterForDrag("LeftButton")
+    bar.mover:SetScript("OnDragStart", function() bar:GetScript("OnDragStart")(bar) end)
+    bar.mover:SetScript("OnDragStop", function() bar:GetScript("OnDragStop")(bar) end)
+    local ml = ns.Label(bar.mover, 11, ns.ACCENT, "Gram Power: drag me, /gp lock")
+    ml:SetPoint("BOTTOM", bar.mover, "TOP", 0, 3)
+
+    -- aura
+    auraBtn = MakeRow(bar, "GramPowerAura", true)
+    auraBtn:HookScript("OnClick", OpenAssign)
+
+    -- class rows
+    for i = 1, ns.MAXCLASSES do
+        local r = MakeRow(bar, "GramPowerClass" .. i, true)
+        r:HookScript("OnClick", OpenAssign)
+        r:HookScript("OnEnter", function(self) ShowFlyout(self) end)
+        rows[i] = r
+    end
+
+    -- "nothing assigned" hint row (not secure)
+    hint = MakeRow(bar, nil, false)
+    hint:RegisterForClicks("AnyUp")
+    hint:SetScript("OnClick", function() if ns.ToggleAssign then ns.ToggleAssign() end end)
+
+    -- flyout
+    flyout = CreateFrame("Frame", "GramPowerFlyout", bar)
+    flyout:SetFrameStrata("DIALOG")
+    flyout:Hide()
+    for i = 1, MAXFLY do
+        local f = MakeRow(flyout, "GramPowerPlayer" .. i, true)
+        f:HookScript("OnClick", OpenAssign)
+        f:Hide()
+        fbtns[i] = f
+    end
+    local t = 0
+    flyout:SetScript("OnUpdate", function(self, e)
+        t = t + e
+        if t < 0.2 then return end
+        t = 0
+        if InCombatLockdown() then return end
+        local owner = self.owner
+        if not (self:IsMouseOver(4, -4, -4, 4) or (owner and owner:IsMouseOver())) then HideFlyout() end
+    end)
+
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+    ev:SetScript("OnEvent", HideFlyout)
+
+    ns.Refresh()
+end
+
+-------------------------------------------------------------------------------
+-- layout (only out of combat: the rows are secure buttons)
+-------------------------------------------------------------------------------
+local pending = false
+local function Layout()
+    if InCombatLockdown() then pending = true return end
+    pending = false
+    local d = db()
+    bar:SetScale(d.scale or 1)
+    bar:ClearAllPoints()
+    if d.point then bar:SetPoint(d.point[1], UIParent, d.point[2], d.point[3], d.point[4])
+    else bar:SetPoint("LEFT", UIParent, "LEFT", 260, 120) end
+    bar.mover:SetShown(not d.locked)
+
+    UnregisterStateDriver(bar, "visibility")
+    local show = ns.isPally and (IsInGroup() or d.showSolo)
+    if not show then bar:Hide() return end
+    if d.hideCombat then RegisterStateDriver(bar, "visibility", "[combat] hide; show")
+    else bar:Show() end
+
+    local step = d.height + d.spacing
+    local dir = d.growth == "UP" and 1 or -1
+    local y = 0
+    local function Place(f)
+        f:ClearAllPoints()
+        if dir < 0 then f:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, y)
+        else f:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, -y) end
+        y = y + dir * step
+        f:Show()
+    end
+
+    -- aura row
+    local a = ns.AURAS[ns.char.aura or 0]
+    if d.showAura and a and a.name then
+        LayoutRow(auraBtn, false)
+        auraBtn:SetAttribute("type1", "spell")
+        auraBtn:SetAttribute("spell1", a.name)
+        auraBtn:SetAttribute("unit1", "player")
+        Place(auraBtn)
+    else
+        auraBtn:Hide()
+    end
+
+    -- class rows, in PallyPower's class order
+    local any = false
+    for cid = 1, ns.MAXCLASSES do
+        local r = rows[cid]
+        local b = ns.char.classes[cid] or 0
+        local info = ns.BLESSINGS[b]
+        if info and info.name and ns.byClass[cid] and #ns.byClass[cid] > 0 then
+            r.cid, r.blessing = cid, b
+            LayoutRow(r, true)
+            r:SetAttribute("type1", "spell")
+            r:SetAttribute("spell1", info.name)
+            Place(r)
+            any = true
+        else
+            r.cid = nil
+            r:Hide()
+        end
+    end
+    if not any then
+        LayoutRow(hint, false)
+        Place(hint)
+    else
+        hint:Hide()
+    end
+
+    local rowsShown = math.abs(y) / step
+    bar:SetSize(d.width, math.max(1, rowsShown * step - d.spacing))
+end
+
+-- point each class row at the player who needs it most (out of combat only)
+local function Retarget()
+    if InCombatLockdown() then return end
+    for cid = 1, ns.MAXCLASSES do
+        local r = rows[cid]
+        if r.cid then
+            local m = Pick(cid, r.blessing)
+            r:SetAttribute("unit1", m and m.unit or nil)
+        end
+    end
+end
+
+-------------------------------------------------------------------------------
+-- text (safe any time, even in combat)
+-------------------------------------------------------------------------------
+local lastLayout = 0
+function ns.UpdateBar(relayout)
+    if not bar then return end
+    if relayout or pending or GetTime() - lastLayout > 5 then
+        Layout(); lastLayout = GetTime()
+    end
+    if not bar:IsShown() then return end
+    Retarget()
+
+    -- aura
+    if auraBtn:IsShown() then
+        local a = ns.AURAS[ns.char.aura or 0]
+        auraBtn.icon1:SetTexture(a and a.icon)
+        auraBtn.label:SetText(a and a.short or "")
+        auraBtn.time:SetText("")
+        auraBtn.count:SetText("")
+    end
+
+    for cid = 1, ns.MAXCLASSES do
+        local r = rows[cid]
+        if r.cid and r:IsShown() then
+            local info = ns.BLESSINGS[r.blessing]
+            r.icon1:SetTexture(ns.CLASS_ICON[cid])
+            r.icon2:SetTexture(info.icon)
+            local _, missing, minLeft = Pick(cid, r.blessing)
+            r.label:SetText("")
+            if missing > 0 then
+                r.count:SetText(missing)
+                r.time:SetText(minLeft and ns.FormatTime(minLeft) or "")
+                local c = ns.TimeColor(minLeft)
+                r.time:SetTextColor(c[1], c[2], c[3])
+            else
+                r.count:SetText("")
+                r.time:SetText(minLeft and ns.FormatTime(minLeft) or "")
+                local c = ns.TimeColor(minLeft)
+                r.time:SetTextColor(c[1], c[2], c[3])
+            end
+        end
+    end
+
+    if hint:IsShown() then
+        hint.icon1:SetTexture("Interface\\AddOns\\GramPower\\Media\\icon")
+        hint.icon1:SetTexCoord(0, 1, 0, 1)
+        hint.label:SetText("Click to set blessings")
+        hint.label:SetTextColor(ns.MUTED[1], ns.MUTED[2], ns.MUTED[3])
+        hint.time:SetText(""); hint.count:SetText("")
+    end
+
+    UpdateFlyoutText()
+end
+
+function ns.Refresh()
+    if not bar then return end
+    for _, r in ipairs(rows) do StyleRow(r) end
+    ns.UpdateBar(true)
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
