@@ -32,4 +32,6 @@ You don't need PallyPower installed. If you keep both turned on you'll just have
 - In combat, Forever hides buff details from addons. Gram Power keeps counting down from the last time it could read them, and picks new targets again once combat ends.
 - Expressway is picked up from EllesmereUI / ElvUI if you have it. It's a paid font, so it isn't included.
 
+Inspired by **CowClassic** and his clean, minimal UI and addons (Cow's Toolkit, Cow's Summons). He's a huge inspiration for every Gram addon. Catch him on Twitch: [twitch.tv/cowclassic](https://www.twitch.tv/cowclassic)
+
 Thanks to the PallyPower team (Aznamir, Dyaxler, Es, gallantron; Forever port by Pallyblaze and Laxativum) for the sync format this talks to.
