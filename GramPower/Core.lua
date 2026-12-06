@@ -1,6 +1,6 @@
 -- Gram Power: settings, fonts and the shared flat style (same look as Gram Frames / Trinkets).
 local ADDON, ns = ...
-ns.version = "1.0.2"
+ns.version = "1.1.0"
 
 ns.FLAT = "Interface\\Buttons\\WHITE8X8"
 ns.ACCENT = { 1, 0.31, 0.64 }        -- ff4fa3
@@ -21,7 +21,7 @@ ns.issecret = issecret
 ns.defaults = {
     point = nil,                       -- saved spot of the bar
     scale = 1,
-    width = 120,                       -- class row width
+    width = 96,                        -- row width
     height = 26,                       -- class row height
     spacing = 2,
     growth = "DOWN",                   -- DOWN or UP
@@ -37,7 +37,7 @@ ns.defaults = {
     hideCombat = false,                -- hide the whole bar in combat
     refreshAt = 5,                     -- minutes left before a blessing counts as "needs it"
     freeAssign = false,                -- let other paladins change my blessings
-    locked = false,
+    locked = true,
 }
 
 -- per character: what I cast
@@ -69,6 +69,12 @@ function ns.InitDB()
     Fill(GramPowerCharDB, ns.charDefaults)
     ns.db = GramPowerDB
     ns.char = GramPowerCharDB
+    -- 1.1: compact rows. Move people off the old wide default and lock the bar.
+    if not GramPowerDB.v11 then
+        if GramPowerDB.width == 120 then GramPowerDB.width = 96 end
+        GramPowerDB.locked = true
+        GramPowerDB.v11 = true
+    end
 end
 
 function ns.Get(k) return ns.db and ns.db[k] end

@@ -28,37 +28,65 @@ local function StyleRow(b)
     end
 end
 
+-- an icon in its own thin black frame (like the rest of the UI)
+local function IconBox(parent)
+    local box = CreateFrame("Frame", nil, parent)
+    ns.Fill(box, { 0, 0, 0 }, 1)
+    box.icon = box:CreateTexture(nil, "ARTWORK")
+    box.icon:SetPoint("TOPLEFT", 1, -1)
+    box.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    box.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    return box
+end
+
 local function MakeRow(parent, name, secure)
     local b = CreateFrame("Button", name, parent, secure and "SecureActionButtonTemplate" or nil)
     b:RegisterForClicks("AnyUp", "AnyDown")
     ns.Fill(b, ns.BG, 0.75)
     ns.Border(b, { 0, 0, 0 }, 1)
     local hl = ns.Tex(b, "HIGHLIGHT", { 1, 1, 1 }, 0.06); hl:SetAllPoints()
-    b.icon1 = ns.Icon(b, 18)
-    b.icon2 = ns.Icon(b, 18)
+    b.box1, b.box2 = IconBox(b), IconBox(b)
+    b.icon1, b.icon2 = b.box1.icon, b.box2.icon
     b.time = ns.Label(b, 12, ns.TEXT, "")
-    b.count = ns.Label(b, 12, ns.BAD, "")
     b.label = ns.Label(b, 12, ns.TEXT, "")
+    -- "how many still need it": small red number in the corner of the class icon
+    b.count = ns.Label(b.box1, 10, ns.BAD, "")
+    b.count:SetPoint("BOTTOMRIGHT", b.box1, "BOTTOMRIGHT", 1, -1)
+    b.count:SetDrawLayer("OVERLAY", 7)
+    b.count.size = 10
     b.texts = { b.time, b.count, b.label }
     return b
 end
 
-local function LayoutRow(b, twoIcons, extra)
+-- kind: "class" (two icons + time), "aura" (icon + name), "player" (icon + name ... time)
+local function LayoutRow(b, kind, extra)
     local d = db()
     local h = d.height
-    local isz = h - 6
+    local isz = h - 2
     b:SetSize(d.width + (extra or 0), h)
-    b.icon1:SetSize(isz, isz)
-    b.icon1:ClearAllPoints(); b.icon1:SetPoint("LEFT", 3, 0)
-    b.icon2:SetSize(isz, isz)
-    b.icon2:ClearAllPoints(); b.icon2:SetPoint("LEFT", b.icon1, "RIGHT", 2, 0)
-    b.icon2:SetShown(twoIcons)
-    b.count:ClearAllPoints(); b.count:SetPoint("RIGHT", -5, 0)
-    b.time:ClearAllPoints(); b.time:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
-    b.label:ClearAllPoints(); b.label:SetPoint("LEFT", twoIcons and b.icon2 or b.icon1, "RIGHT", 5, 0)
-    b.label:SetPoint("RIGHT", b.time, "LEFT", -4, 0)
+    b.box1:SetSize(isz, isz)
+    b.box1:ClearAllPoints(); b.box1:SetPoint("LEFT", 1, 0)
+    b.box2:SetSize(isz, isz)
+    b.box2:ClearAllPoints(); b.box2:SetPoint("LEFT", b.box1, "RIGHT", 1, 0)
+    b.box2:SetShown(kind == "class")
+    b.time:ClearAllPoints()
+    b.label:ClearAllPoints()
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
+    if kind == "class" then
+        b.time:SetPoint("LEFT", b.box2, "RIGHT", 6, 0)
+        b.label:Hide()
+    elseif kind == "player" then
+        b.time:SetPoint("RIGHT", -5, 0)
+        b.label:SetPoint("LEFT", b.box1, "RIGHT", 6, 0)
+        b.label:SetPoint("RIGHT", b.time, "LEFT", -4, 0)
+        b.label:Show()
+    else
+        b.time:SetPoint("RIGHT", -5, 0)
+        b.label:SetPoint("LEFT", b.box1, "RIGHT", 6, 0)
+        b.label:SetPoint("RIGHT", -4, 0)
+        b.label:Show()
+    end
     StyleRow(b)
 end
 
@@ -112,7 +140,7 @@ local function ShowFlyout(row)
         f.member = m
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", 0, -(i - 1) * (d.height + d.spacing))
-        LayoutRow(f, false, 30)
+        LayoutRow(f, "player", 50)
         local b = ns.MyBlessingFor(m)
         local info = ns.BLESSINGS[b]
         f:SetAttribute("type1", info and "spell" or nil)
@@ -121,7 +149,7 @@ local function ShowFlyout(row)
         f:Show()
     end
     for i = n + 1, MAXFLY do fbtns[i]:Hide() end
-    flyout:SetSize(d.width + 30, n * (d.height + d.spacing))
+    flyout:SetSize(d.width + 50, n * (d.height + d.spacing))
     flyout.owner = row
     flyout:Show()
     ns.UpdateBar()
@@ -260,7 +288,7 @@ local function Layout()
     -- aura row
     local a = ns.AURAS[ns.char.aura or 0]
     if d.showAura and a and a.name then
-        LayoutRow(auraBtn, false)
+        LayoutRow(auraBtn, "aura")
         auraBtn:SetAttribute("type1", "spell")
         auraBtn:SetAttribute("spell1", a.name)
         auraBtn:SetAttribute("unit1", "player")
@@ -277,7 +305,7 @@ local function Layout()
         local info = ns.BLESSINGS[b]
         if info and info.name and ns.byClass[cid] and #ns.byClass[cid] > 0 then
             r.cid, r.blessing = cid, b
-            LayoutRow(r, true)
+            LayoutRow(r, "class")
             r:SetAttribute("type1", "spell")
             r:SetAttribute("spell1", info.name)
             Place(r)
@@ -288,7 +316,7 @@ local function Layout()
         end
     end
     if not any then
-        LayoutRow(hint, false)
+        LayoutRow(hint, "aura", 50)
         Place(hint)
     else
         hint:Hide()
@@ -339,17 +367,11 @@ function ns.UpdateBar(relayout)
             r.icon2:SetTexture(info.icon)
             local _, missing, minLeft = Pick(cid, r.blessing)
             r.label:SetText("")
-            if missing > 0 then
-                r.count:SetText(missing)
-                r.time:SetText(minLeft and ns.FormatTime(minLeft) or "")
-                local c = ns.TimeColor(minLeft)
-                r.time:SetTextColor(c[1], c[2], c[3])
-            else
-                r.count:SetText("")
-                r.time:SetText(minLeft and ns.FormatTime(minLeft) or "")
-                local c = ns.TimeColor(minLeft)
-                r.time:SetTextColor(c[1], c[2], c[3])
-            end
+            -- time left on whoever runs out first; "need" when nobody has it
+            r.count:SetText(missing > 0 and minLeft and missing or "")
+            local c = ns.TimeColor(minLeft)
+            r.time:SetText(minLeft and ns.FormatTime(minLeft) or "need")
+            r.time:SetTextColor(c[1], c[2], c[3])
         end
     end
 

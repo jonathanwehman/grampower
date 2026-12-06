@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+- New compact bar: class icon and blessing icon side by side, each in a thin black frame, time right next to them. Red number in the corner of the class icon = how many still need it. Says "need" when nobody has it.
+- Bar starts locked (no pink overlay); /gp unlock to move it.
+
 ## 1.0.2
 - Player list (hover a row) is wider so names don't get cut off, and names show in class colors (grey when out of range).
 

@@ -68,7 +68,7 @@ local r1 = _G.GramPowerClass1
 check(r1 and r1:IsShown() and r1._attrs.spell1 == "Blessing of Might" and r1._attrs.unit1 == "party1", "warrior row casts Might on Tank Guy")
 check(r1.time._text and r1.time._text ~= "" , "warrior row shows time left: " .. tostring(r1.time._text))
 local r7 = _G.GramPowerClass7
-check(r7:IsShown() and r7.count._text == 1, "mage row shows 1 missing")
+check(r7:IsShown() and r7.time._text == "need", "mage row says need when nobody has it")
 check(_G.GramPowerAura:IsShown() and _G.GramPowerAura._attrs.spell1 == "Devotion Aura", "aura row casts Devotion")
 check(not _G.GramPowerClass2:IsShown(), "no rogue row (no rogues)")
 
