@@ -1,6 +1,6 @@
 -- Gram Power: settings, fonts and the shared flat style (same look as Gram Frames / Trinkets).
 local ADDON, ns = ...
-ns.version = "1.2.1"
+ns.version = "1.2.2"
 
 ns.FLAT = "Interface\\Buttons\\WHITE8X8"
 ns.ACCENT = { 1, 0.31, 0.64 }        -- ff4fa3

@@ -1,7 +1,7 @@
 -- texlua tools/test.lua  (from the repo root)
 dofile("tools/mockwow.lua")
 local ns = {}
-local files = { "Core", "Data", "Tracker", "Comm", "Bar", "Assign", "Options" }
+local files = { "Core", "Data", "Tracker", "Comm", "Bar", "Assign", "Credit", "Options" }
 for _, f in ipairs(files) do
     local fn = assert(loadfile("GramPower/" .. f .. ".lua"))
     fn("GramPower", ns)
@@ -103,6 +103,12 @@ check(ns.char.classes[1] ~= hd.classes[1], "auto gives different blessings to ea
 -- settings window opens and a slider/toggle works
 SlashCmdList.GRAMPOWER("")
 check(_G.GramPowerPanel and _G.GramPowerPanel:IsShown(), "/gp opens settings")
+-- the CowClassic line: click it, the link box opens
+local cowBtn
+for _, f in ipairs(FRAMES) do if type(rawget(f, "label")) == "table" and f.label._text and f.label._text:find("CowClassic") then cowBtn = f end end
+check(cowBtn ~= nil, "settings show the CowClassic credit")
+Click(cowBtn)
+check(_G.GramCowLink and _G.GramCowLink:IsShown() and _G.GramCowLink.eb._text == "https://www.twitch.tv/cowclassic", "clicking it opens his Twitch link to copy")
 ns.Set("growth", "UP"); ns.Set("opacity", 40); ns.Set("locked", true)
 SlashCmdList.GRAMPOWER("who")
 -- moving: drag the handle, a refresh mid-drag must not snap it back

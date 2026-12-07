@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Settings menu now credits **CowClassic** (influenced by his UI and addons). Click the line to get his Twitch link (twitch.tv/cowclassic) to copy.
+
 ## 1.2.1
 - Fixed: the bar snapped back while you dragged it (it redraws often in a raid), so it could not be moved.
 - New pink drag handle on the bar, like PallyPower's red dot: drag it any time out of combat, right-click it for settings. Toggle in /gp.
