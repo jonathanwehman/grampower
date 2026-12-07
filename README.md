@@ -1,6 +1,6 @@
 # Gram Power
 
-**Version 1.2.0** · WoW Forever (Interface 16001)
+**Version 1.2.1** · WoW Forever (Interface 16001)
 
 A paladin blessings bar in the Gram look (dark grey, thin black borders, Expressway, pink accent), the same family as Gram Frames, Gram Combat and Gram Trinkets.
 
@@ -18,7 +18,7 @@ It **speaks PallyPower's language**, so you can run Gram Power while the rest of
 ## Commands
 - `/gp` settings
 - `/gp assign` blessings window
-- `/gp unlock`, `/gp lock` move the bar
+- Drag the little pink handle on the bar to move it (or `/gp unlock`, then `/gp lock`)
 - `/gp who` who in your group runs PallyPower / Gram Power
 - `/gp reset` settings back to default
 

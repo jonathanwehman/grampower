@@ -58,6 +58,7 @@ function methods:GetVerticalScroll() return 0 end
 function methods:GetObjectType() return self._kind end
 function methods:SetAlpha(a) self._alpha = a end
 function methods:GetName() return self._name end
+function methods:SetPoint(...) self._point = { ... } end
 frameMT.__index = function(t, k)
     if methods[k] then return methods[k] end
     return function() end -- every other widget method: no-op

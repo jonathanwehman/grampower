@@ -105,6 +105,18 @@ SlashCmdList.GRAMPOWER("")
 check(_G.GramPowerPanel and _G.GramPowerPanel:IsShown(), "/gp opens settings")
 ns.Set("growth", "UP"); ns.Set("opacity", 40); ns.Set("locked", true)
 SlashCmdList.GRAMPOWER("who")
+-- moving: drag the handle, a refresh mid-drag must not snap it back
+local h = _G.GramPowerHandle
+check(h and h:IsShown(), "drag handle shows")
+local moved = false
+_G.GramPowerBar.StartMoving = function() moved = true end
+h._scripts.OnDragStart(h)
+check(moved and _G.GramPowerBar.moving, "dragging the handle moves the bar (even while locked)")
+local before = _G.GramPowerBar._point
+ns.UpdateBar(true)
+check(_G.GramPowerBar._point == before, "a refresh while dragging doesn't snap the bar back")
+h._scripts.OnDragStop(h)
+check(not _G.GramPowerBar.moving and ns.db.point, "drop saves the new spot")
 ns.ApplySkin("Clear")
 check(ns.db.opacity == 0 and ns.db.border == 0 and ns.db.skin == "Clear", "Clear skin: icons only")
 ns.ApplySkin("Gram")

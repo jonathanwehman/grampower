@@ -409,6 +409,7 @@ local function Build()
     Cell(1, 2, "Show When Solo", nil, { Bool("showSolo") })
     Cell(2, 1, "Hide In Combat", nil, { Bool("hideCombat") })
     Cell(2, 2, "Rebuff Under", "(minutes)", { Num("refreshAt", 1, 30, 1, 130) })
+    Cell(3, 2, "Show Drag Handle", nil, { Bool("showHandle") })
     Cell(3, 1, "Others Can Set Mine", "(free assign)", { Toggle(content, function() return ns.Get("freeAssign") end, function(v)
         ns.Set("freeAssign", v); if ns.SendSelfSoon then ns.SendSelfSoon() end
     end) })

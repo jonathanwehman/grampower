@@ -194,12 +194,44 @@ function ns.BuildBar()
     bar:SetClampedToScreen(true)
     bar:EnableMouse(false)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function(self) if not db().locked then self:StartMoving() end end)
-    bar:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local p, _, rp, x, y = self:GetPoint()
+    -- moving: the bar is never re-placed while you're dragging it
+    local function StartMove(force)
+        if InCombatLockdown() then return end
+        if db().locked and not force then return end
+        bar.moving = true
+        bar:StartMoving()
+    end
+    local function StopMove()
+        if not bar.moving then return end
+        bar:StopMovingOrSizing()
+        bar.moving = false
+        local p, _, rp, x, y = bar:GetPoint()
         db().point = { p, rp, x, y }
+    end
+    bar:SetScript("OnDragStart", function() StartMove() end)
+    bar:SetScript("OnDragStop", StopMove)
+
+    -- drag handle, like PallyPower's red dot: drag it any time (out of combat),
+    -- right-click it for settings. Turn it off in /gp.
+    local h = CreateFrame("Button", "GramPowerHandle", bar)
+    h:SetSize(10, 10)
+    h:SetFrameLevel(bar:GetFrameLevel() + 25)
+    ns.Fill(h, ns.ACCENT, 1)
+    ns.Border(h, { 0, 0, 0 }, 1)
+    h:EnableMouse(true)
+    h:RegisterForDrag("LeftButton")
+    h:RegisterForClicks("RightButtonUp")
+    h:SetScript("OnDragStart", function() StartMove(true) end)
+    h:SetScript("OnDragStop", StopMove)
+    h:SetScript("OnClick", function() if ns.OpenOptions then ns.OpenOptions() end end)
+    h:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Gram Power", 1, 0.31, 0.64)
+        GameTooltip:AddLine("Drag to move  ·  Right-click: settings", 1, 1, 1)
+        GameTooltip:Show()
     end)
+    h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    bar.handle = h
     -- pink outline + name while unlocked
     bar.mover = CreateFrame("Frame", nil, bar)
     bar.mover:SetAllPoints()
@@ -208,8 +240,8 @@ function ns.BuildBar()
     ns.Border(bar.mover, ns.ACCENT, 1)
     bar.mover:EnableMouse(true)
     bar.mover:RegisterForDrag("LeftButton")
-    bar.mover:SetScript("OnDragStart", function() bar:GetScript("OnDragStart")(bar) end)
-    bar.mover:SetScript("OnDragStop", function() bar:GetScript("OnDragStop")(bar) end)
+    bar.mover:SetScript("OnDragStart", function() StartMove(true) end)
+    bar.mover:SetScript("OnDragStop", StopMove)
     local ml = ns.Label(bar.mover, 11, ns.ACCENT, "Gram Power: drag me, /gp lock")
     ml:SetPoint("BOTTOM", bar.mover, "TOP", 0, 3)
 
@@ -266,10 +298,16 @@ local function Layout()
     pending = false
     local d = db()
     bar:SetScale(d.scale or 1)
-    bar:ClearAllPoints()
-    if d.point then bar:SetPoint(d.point[1], UIParent, d.point[2], d.point[3], d.point[4])
-    else bar:SetPoint("LEFT", UIParent, "LEFT", 260, 120) end
+    if not bar.moving then
+        bar:ClearAllPoints()
+        if d.point then bar:SetPoint(d.point[1], UIParent, d.point[2], d.point[3], d.point[4])
+        else bar:SetPoint("LEFT", UIParent, "LEFT", 260, 120) end
+    end
     bar.mover:SetShown(not d.locked)
+    -- handle sits just outside the first row's top-left corner
+    bar.handle:ClearAllPoints()
+    bar.handle:SetPoint("BOTTOMRIGHT", bar, "TOPLEFT", 4, -4)
+    bar.handle:SetShown(d.showHandle and true or false)
 
     UnregisterStateDriver(bar, "visibility")
     local show = ns.isPally and (IsInGroup() or d.showSolo)

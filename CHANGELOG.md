@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+- Fixed: the bar snapped back while you dragged it (it redraws often in a raid), so it could not be moved.
+- New pink drag handle on the bar, like PallyPower's red dot: drag it any time out of combat, right-click it for settings. Toggle in /gp.
+
 ## 1.2.0
 - Skins, like PallyPower: Gram, Clear (icons only), Glass, Solid, Gram Pink edge. Pick one, then change any part.
 - Background texture: Flat or any bar texture your UI shares (EllesmereUI, ElvUI, SharedMedia).

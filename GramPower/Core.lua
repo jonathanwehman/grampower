@@ -1,6 +1,6 @@
 -- Gram Power: settings, fonts and the shared flat style (same look as Gram Frames / Trinkets).
 local ADDON, ns = ...
-ns.version = "1.2.0"
+ns.version = "1.2.1"
 
 ns.FLAT = "Interface\\Buttons\\WHITE8X8"
 ns.ACCENT = { 1, 0.31, 0.64 }        -- ff4fa3
@@ -40,6 +40,7 @@ ns.defaults = {
     refreshAt = 5,                     -- minutes left before a blessing counts as "needs it"
     freeAssign = false,                -- let other paladins change my blessings
     locked = true,
+    showHandle = true,                 -- little pink drag handle on the bar
 }
 
 -- per character: what I cast
